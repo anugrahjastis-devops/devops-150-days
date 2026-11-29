@@ -10,6 +10,8 @@ pipeline {
         DOCKERHUB_USER = 'anugrahjastis'
         IMAGE_NAME     = 'devops-150-days-api'
         IMAGE_REPO     = "${DOCKERHUB_USER}/${IMAGE_NAME}"
+        TARGET_TAG     = "${params.IMAGE_TAG}"
+        TARGET_PORT    = "${params.DEPLOY_PORT}"
         CONTAINER_NAME = 'prod-devops-api'
     }
 
@@ -33,7 +35,7 @@ pipeline {
                 )]) {
                     sh '''
                         echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
-                        docker pull ${IMAGE_REPO}:${params.IMAGE_TAG}
+                        docker pull ${IMAGE_REPO}:${TARGET_TAG}
                         docker logout
                     '''
                 }
@@ -43,7 +45,7 @@ pipeline {
         stage('Deploy & Verify Live Service') {
             steps {
                 sh '''
-                    ./day-71/deploy.sh "${IMAGE_REPO}" "${params.IMAGE_TAG}" "${params.DEPLOY_PORT}"
+                    ./day-71/deploy.sh "${IMAGE_REPO}" "${TARGET_TAG}" "${TARGET_PORT}"
                 '''
             }
         }
@@ -59,10 +61,10 @@ pipeline {
 
     post {
         success {
-            echo "SUCCESS: ${IMAGE_REPO}:${params.IMAGE_TAG} deployed and verified live on port ${params.DEPLOY_PORT}!"
+            echo "SUCCESS: ${IMAGE_REPO}:${TARGET_TAG} deployed and verified live on port ${TARGET_PORT}!"
         }
         failure {
-            echo "FAILURE: Deployment of ${IMAGE_REPO}:${params.IMAGE_TAG} failed (auto-rollback checked)."
+            echo "FAILURE: Deployment of ${IMAGE_REPO}:${TARGET_TAG} failed (auto-rollback checked)."
         }
     }
 }
