@@ -426,4 +426,4 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 
 - **Day 70:** Jenkins CI Pipeline — Build, Smoke Test & Push Docker Image to Docker Hub - Integrated Docker socket with `jenkins-controller`, bound `dockerhub-creds` securely, and automated building, smoke-testing, and pushing `v1.0.<BUILD_NUMBER>` and `latest` images (`anugrahjastis/devops-150-days-api`) via `day-70/Jenkinsfile`
 
-- **Day 71:** Jenkins CD Pipeline — Automated Container Deployment, Health Verification & Auto-Rollback - Built parameterized Continuous Deployment pipeline (`day-71/Jenkinsfile` + `deploy.sh`) to pull `anugrahjastis/devops-150-days-api` from Docker Hub, deploy `prod-devops-api` on port `5050`, verify live `/health` and `/` endpoints, and support automatic rollback
+- **Day 71:** Dockerfile Best Practices, Hadolint, Multi-Stage Builds & Non-root Users + Jenkins CD Rollback - Hardened container image with Hadolint linting, two-stage `builder` → `runtime` build, non-root `appuser` (`UID 10001`), `HEALTHCHECK`, and automated deployment/rollback in `day-71/`
