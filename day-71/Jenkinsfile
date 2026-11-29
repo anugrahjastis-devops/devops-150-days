@@ -1,0 +1,68 @@
+pipeline {
+    agent any
+
+    parameters {
+        string(name: 'IMAGE_TAG', defaultValue: 'v1.0.3', description: 'Docker Hub image tag to deploy (e.g., v1.0.3 or latest)')
+        string(name: 'DEPLOY_PORT', defaultValue: '5050', description: 'Host port to expose the deployed microservice')
+    }
+
+    environment {
+        DOCKERHUB_USER = 'anugrahjastis'
+        IMAGE_NAME     = 'devops-150-days-api'
+        IMAGE_REPO     = "${DOCKERHUB_USER}/${IMAGE_NAME}"
+        CONTAINER_NAME = 'prod-devops-api'
+    }
+
+    stages {
+        stage('Checkout CD Config') {
+            steps {
+                sh '''
+                    echo "=== Day 71: Jenkins Continuous Deployment Pipeline ==="
+                    git log -1 --oneline
+                    chmod +x day-71/deploy.sh
+                '''
+            }
+        }
+
+        stage('Authenticate & Pull Image') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh '''
+                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                        docker pull ${IMAGE_REPO}:${params.IMAGE_TAG}
+                        docker logout
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy & Verify Live Service') {
+            steps {
+                sh '''
+                    ./day-71/deploy.sh "${IMAGE_REPO}" "${params.IMAGE_TAG}" "${params.DEPLOY_PORT}"
+                '''
+            }
+        }
+
+        stage('Post-Deploy Container Status') {
+            steps {
+                sh '''
+                    docker ps --filter "name=${CONTAINER_NAME}" --format "table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}"
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "SUCCESS: ${IMAGE_REPO}:${params.IMAGE_TAG} deployed and verified live on port ${params.DEPLOY_PORT}!"
+        }
+        failure {
+            echo "FAILURE: Deployment of ${IMAGE_REPO}:${params.IMAGE_TAG} failed (auto-rollback checked)."
+        }
+    }
+}
