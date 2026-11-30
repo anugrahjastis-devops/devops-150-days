@@ -1,0 +1,79 @@
+pipeline {
+    agent any
+
+    environment {
+        DOCKERHUB_USER = 'anugrahjastis'
+        IMAGE_NAME     = 'devops-150-days-multiarch'
+        IMAGE_REPO     = "${DOCKERHUB_USER}/${IMAGE_NAME}"
+        BUILDER_NAME   = 'multiarch-builder'
+        PLATFORMS      = 'linux/amd64,linux/arm64'
+    }
+
+    stages {
+        stage('Checkout & Tag Metadata') {
+            steps {
+                script {
+                    env.GIT_SHORT_SHA = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
+                    env.SEMVER_TAG    = "v1.0.${BUILD_NUMBER}"
+                }
+                sh '''
+                    echo "=== Day 72: Docker Buildx Multi-Architecture Build & Tagging ==="
+                    echo "Platforms  : ${PLATFORMS}"
+                    echo "SemVer Tag : ${SEMVER_TAG}"
+                    echo "Commit Tag : sha-${GIT_SHORT_SHA}"
+                '''
+            }
+        }
+
+        stage('Setup QEMU & Buildx Builder') {
+            steps {
+                sh '''
+                    docker run --privileged --rm tonistiigi/binfmt --install all
+                    docker buildx inspect ${BUILDER_NAME} >/dev/null 2>&1 || \
+                        docker buildx create --name ${BUILDER_NAME} --driver docker-container --use
+                    docker buildx use ${BUILDER_NAME}
+                    docker buildx inspect --bootstrap
+                '''
+            }
+        }
+
+        stage('Build & Push Multi-Arch Image (amd64 + arm64)') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    dir('day-72') {
+                        sh '''
+                            echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                            docker buildx build \
+                                --platform ${PLATFORMS} \
+                                --tag ${IMAGE_REPO}:${SEMVER_TAG} \
+                                --tag ${IMAGE_REPO}:sha-${GIT_SHORT_SHA} \
+                                --tag ${IMAGE_REPO}:latest \
+                                --push \
+                                .
+                            docker logout
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('Verify Multi-Arch Manifest') {
+            steps {
+                sh '''
+                    echo "Inspecting Multi-Architecture OCI Manifest on Docker Hub:"
+                    docker buildx imagetools inspect ${IMAGE_REPO}:${SEMVER_TAG}
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "SUCCESS: Multi-arch image (${PLATFORMS}) built and pushed with tags: ${SEMVER_TAG}, sha-${GIT_SHORT_SHA}, latest!"
+        }
+    }
+}
