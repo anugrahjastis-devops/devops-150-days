@@ -427,3 +427,5 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 - **Day 70:** Jenkins CI Pipeline — Build, Smoke Test & Push Docker Image to Docker Hub - Integrated Docker socket with `jenkins-controller`, bound `dockerhub-creds` securely, and automated building, smoke-testing, and pushing `v1.0.<BUILD_NUMBER>` and `latest` images (`anugrahjastis/devops-150-days-api`) via `day-70/Jenkinsfile`
 
 - **Day 71:** Dockerfile Best Practices, Hadolint, Multi-Stage Builds & Non-root Users + Jenkins CD Rollback - Hardened container image with Hadolint linting, two-stage `builder` → `runtime` build, non-root `appuser` (`UID 10001`), `HEALTHCHECK`, and automated deployment/rollback in `day-71/`
+
+- **Day 72:** Docker Buildx, Multi-Architecture Builds (`amd64`, `arm64`), Image Tagging - Configured QEMU emulation and a `docker-container` Buildx builder in Jenkins to build and push multi-platform (`linux/amd64`, `linux/arm64`) images (`anugrahjastis/devops-150-days-multiarch`) with SemVer, Git SHA, and `latest` tags via `day-72/Jenkinsfile`
