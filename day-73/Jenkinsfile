@@ -107,33 +107,22 @@ pipeline {
                         IMAGE_DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' ${IMAGE_REPO}:${IMAGE_TAG})
                         echo "Immutable Image Digest: ${IMAGE_DIGEST}"
 
-                        # Create Docker auth config inside shared volume for Cosign
+                        # Prepare shared volume keys, Docker auth & provenance with readable permissions
                         docker run --rm \
                             -e DOCKER_USER="$DOCKER_USER" \
                             -e DOCKER_PASS="$DOCKER_PASS" \
-                            -v ${SEC_VOL}:/work \
-                            alpine:3.19 sh -c 'mkdir -p /work/.docker && AUTH=$(printf "%s:%s" "$DOCKER_USER" "$DOCKER_PASS" | base64 | tr -d "\n") && printf "{\"auths\":{\"https://index.docker.io/v1/\":{\"auth\":\"%s\"}}}" "$AUTH" > /work/.docker/config.json'
-
-                        # Generate Cosign keypair & sign image digest
-                        docker run --rm \
                             -e COSIGN_PASSWORD="${COSIGN_PASSWORD}" \
                             -v ${SEC_VOL}:/work -w /work \
-                            ghcr.io/sigstore/cosign/cosign:v2.4.1 generate-key-pair
+                            alpine:3.19 sh -c '
+                                mkdir -p /work/.docker
+                                AUTH=$(printf "%s:%s" "$DOCKER_USER" "$DOCKER_PASS" | base64 | tr -d "\n")
+                                printf "{\"auths\":{\"https://index.docker.io/v1/\":{\"auth\":\"%s\"}}}" "$AUTH" > /work/.docker/config.json
 
-                        docker run --rm \
-                            -e COSIGN_PASSWORD="${COSIGN_PASSWORD}" \
-                            -e DOCKER_CONFIG=/work/.docker \
-                            -v ${SEC_VOL}:/work -w /work \
-                            ghcr.io/sigstore/cosign/cosign:v2.4.1 sign --yes --key cosign.key "${IMAGE_DIGEST}"
+                                apk add --no-cache cosign >/dev/null 2>&1 || true
+                                rm -f /work/cosign.key /work/cosign.pub
+                                cosign generate-key-pair
 
-                        # Verify Cosign signature
-                        docker run --rm \
-                            -e DOCKER_CONFIG=/work/.docker \
-                            -v ${SEC_VOL}:/work -w /work \
-                            ghcr.io/sigstore/cosign/cosign:v2.4.1 verify --key cosign.pub "${IMAGE_DIGEST}"
-
-                        # Create & attest SLSA-style Build Provenance
-                        docker run --rm -v ${SEC_VOL}:/work alpine:3.19 sh -c 'cat << PROVENANCE > /work/provenance.json
+                                cat << PROVENANCE > /work/provenance.json
 {
   "builder": { "id": "jenkins-ci-controller" },
   "buildType": "https://jenkins.io/DeclarativePipeline/v1",
@@ -147,7 +136,21 @@ pipeline {
     "reproducible": true
   }
 }
-PROVENANCE'
+PROVENANCE
+                                chmod -R 0777 /work
+                            '
+
+                        # Sign image digest, verify signature & attest provenance using Cosign container
+                        docker run --rm \
+                            -e COSIGN_PASSWORD="${COSIGN_PASSWORD}" \
+                            -e DOCKER_CONFIG=/work/.docker \
+                            -v ${SEC_VOL}:/work -w /work \
+                            ghcr.io/sigstore/cosign/cosign:v2.4.1 sign --yes --key cosign.key "${IMAGE_DIGEST}"
+
+                        docker run --rm \
+                            -e DOCKER_CONFIG=/work/.docker \
+                            -v ${SEC_VOL}:/work -w /work \
+                            ghcr.io/sigstore/cosign/cosign:v2.4.1 verify --key cosign.pub "${IMAGE_DIGEST}"
 
                         docker run --rm \
                             -e COSIGN_PASSWORD="${COSIGN_PASSWORD}" \
