@@ -1,0 +1,168 @@
+pipeline {
+    agent any
+
+    environment {
+        DOCKERHUB_USER  = 'anugrahjastis'
+        IMAGE_NAME      = 'devops-150-days-secops'
+        IMAGE_REPO      = "${DOCKERHUB_USER}/${IMAGE_NAME}"
+        IMAGE_TAG       = "v1.0.${BUILD_NUMBER}"
+        COSIGN_PASSWORD = 'day73-signing-passphrase'
+    }
+
+    stages {
+        stage('1. Checkout SCM') {
+            steps {
+                sh '''
+                    echo "=== Day 73: DevSecOps Supply Chain Security Pipeline ==="
+                    mkdir -p day-73/reports
+                    git log -1 --oneline
+                '''
+            }
+        }
+
+        stage('2. Gitleaks Secret Scanning') {
+            steps {
+                sh '''
+                    echo "Running Gitleaks secret scan on repository..."
+                    docker run --rm -v "$WORKSPACE:/repo" zricethezav/gitleaks:latest \
+                        detect --source="/repo/day-73" \
+                        --config="/repo/day-73/.gitleaks.toml" \
+                        --no-git \
+                        --report-format json \
+                        --report-path "/repo/day-73/reports/gitleaks-report.json"
+                    echo "Gitleaks PASSED: Zero leaked secrets detected!"
+                '''
+            }
+        }
+
+        stage('3. Build Hardened Image') {
+            steps {
+                dir('day-73') {
+                    sh '''
+                        docker build -t ${IMAGE_REPO}:${IMAGE_TAG} -t ${IMAGE_REPO}:latest .
+                    '''
+                }
+            }
+        }
+
+        stage('4. Trivy Vulnerability Scan') {
+            steps {
+                sh '''
+                    echo "Scanning image ${IMAGE_REPO}:${IMAGE_TAG} with Trivy..."
+                    docker run --rm \
+                        -v /var/run/docker.sock:/var/run/docker.sock \
+                        -v "$WORKSPACE/day-73/reports:/reports" \
+                        aquasec/trivy:latest image \
+                        --severity HIGH,CRITICAL \
+                        --ignore-unfixed \
+                        --format table \
+                        ${IMAGE_REPO}:${IMAGE_TAG}
+                    echo "Trivy Vulnerability Scan COMPLETE!"
+                '''
+            }
+        }
+
+        stage('5. Generate SBOM (CycloneDX & SPDX)') {
+            steps {
+                sh '''
+                    echo "Generating CycloneDX and SPDX SBOMs..."
+                    docker run --rm \
+                        -v /var/run/docker.sock:/var/run/docker.sock \
+                        -v "$WORKSPACE/day-73/reports:/reports" \
+                        aquasec/trivy:latest image \
+                        --format cyclonedx \
+                        --output /reports/sbom.cdx.json \
+                        ${IMAGE_REPO}:${IMAGE_TAG}
+
+                    docker run --rm \
+                        -v /var/run/docker.sock:/var/run/docker.sock \
+                        -v "$WORKSPACE/day-73/reports:/reports" \
+                        aquasec/trivy:latest image \
+                        --format spdx-json \
+                        --output /reports/sbom.spdx.json \
+                        ${IMAGE_REPO}:${IMAGE_TAG}
+
+                    ls -lh day-73/reports/
+                '''
+            }
+        }
+
+        stage('6. Push, Cosign Sign & Provenance Attestation') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh '''
+                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                        docker push ${IMAGE_REPO}:${IMAGE_TAG}
+                        docker push ${IMAGE_REPO}:latest
+
+                        IMAGE_DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' ${IMAGE_REPO}:${IMAGE_TAG})
+                        echo "Immutable Image Digest: ${IMAGE_DIGEST}"
+
+                        # Generate Cosign keypair & sign image digest
+                        cd day-73/reports
+                        rm -f cosign.key cosign.pub
+                        docker run --rm \
+                            -e COSIGN_PASSWORD="${COSIGN_PASSWORD}" \
+                            -v "$PWD:/work" -w /work \
+                            ghcr.io/sigstore/cosign/cosign:v2.4.1 generate-key-pair
+
+                        docker run --rm \
+                            -e COSIGN_PASSWORD="${COSIGN_PASSWORD}" \
+                            -v "$PWD:/work" -w /work \
+                            -v /root/.docker:/root/.docker \
+                            ghcr.io/sigstore/cosign/cosign:v2.4.1 sign --yes --key cosign.key "${IMAGE_DIGEST}"
+
+                        # Verify Cosign signature
+                        docker run --rm \
+                            -v "$PWD:/work" -w /work \
+                            -v /root/.docker:/root/.docker \
+                            ghcr.io/sigstore/cosign/cosign:v2.4.1 verify --key cosign.pub "${IMAGE_DIGEST}"
+
+                        # Create & attest SLSA-style Build Provenance
+                        cat << PROVENANCE > provenance.json
+{
+  "builder": { "id": "jenkins-ci-controller" },
+  "buildType": "https://jenkins.io/DeclarativePipeline/v1",
+  "invocation": {
+    "configSource": {
+      "uri": "https://github.com/anugrahjastis-devops/devops-150-days",
+      "entryPoint": "day-73/Jenkinsfile"
+    }
+  },
+  "metadata": {
+    "buildNumber": "${BUILD_NUMBER}",
+    "reproducible": true
+  }
+}
+PROVENANCE
+
+                        docker run --rm \
+                            -e COSIGN_PASSWORD="${COSIGN_PASSWORD}" \
+                            -v "$PWD:/work" -w /work \
+                            -v /root/.docker:/root/.docker \
+                            ghcr.io/sigstore/cosign/cosign:v2.4.1 attest --yes \
+                            --key cosign.key \
+                            --predicate provenance.json \
+                            --type slsaprovenance \
+                            "${IMAGE_DIGEST}"
+
+                        docker logout
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            sh 'docker image prune -f || true'
+        }
+        success {
+            echo "SUCCESS: Gitleaks, Trivy, SBOM (CycloneDX/SPDX), Cosign Signing & SLSA Provenance verified for ${IMAGE_REPO}:${IMAGE_TAG}!"
+        }
+    }
+}

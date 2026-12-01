@@ -1,0 +1,8 @@
+title = "Day 73 Gitleaks Secret Scanning Config"
+
+[allowlist]
+description = "Ignore sample public key files and generated reports"
+paths = [
+  '''\.pub$''',
+  '''reports/'''
+]
