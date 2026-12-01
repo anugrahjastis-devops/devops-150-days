@@ -7,6 +7,7 @@ pipeline {
         IMAGE_REPO      = "${DOCKERHUB_USER}/${IMAGE_NAME}"
         IMAGE_TAG       = "v1.0.${BUILD_NUMBER}"
         COSIGN_PASSWORD = 'day73-signing-passphrase'
+        SEC_VOL         = "day73-sec-vol-${BUILD_NUMBER}"
     }
 
     stages {
@@ -14,7 +15,6 @@ pipeline {
             steps {
                 sh '''
                     echo "=== Day 73: DevSecOps Supply Chain Security Pipeline ==="
-                    mkdir -p day-73/reports
                     git log -1 --oneline
                 '''
             }
@@ -23,13 +23,18 @@ pipeline {
         stage('2. Gitleaks Secret Scanning') {
             steps {
                 sh '''
-                    echo "Running Gitleaks secret scan on repository..."
-                    docker run --rm -v "$WORKSPACE:/repo" zricethezav/gitleaks:latest \
-                        detect --source="/repo/day-73" \
-                        --config="/repo/day-73/.gitleaks.toml" \
+                    echo "Preparing shared security volume and scanning with Gitleaks..."
+                    docker volume create ${SEC_VOL}
+                    docker create --name helper-${BUILD_NUMBER} -v ${SEC_VOL}:/work alpine:3.19
+                    docker cp day-73/. helper-${BUILD_NUMBER}:/work/
+                    docker rm helper-${BUILD_NUMBER}
+
+                    docker run --rm -v ${SEC_VOL}:/repo zricethezav/gitleaks:latest \
+                        detect --source="/repo" \
+                        --config="/repo/.gitleaks.toml" \
                         --no-git \
                         --report-format json \
-                        --report-path "/repo/day-73/reports/gitleaks-report.json"
+                        --report-path "/repo/gitleaks-report.json"
                     echo "Gitleaks PASSED: Zero leaked secrets detected!"
                 '''
             }
@@ -51,7 +56,7 @@ pipeline {
                     echo "Scanning image ${IMAGE_REPO}:${IMAGE_TAG} with Trivy..."
                     docker run --rm \
                         -v /var/run/docker.sock:/var/run/docker.sock \
-                        -v "$WORKSPACE/day-73/reports:/reports" \
+                        -v ${SEC_VOL}:/reports \
                         aquasec/trivy:latest image \
                         --severity HIGH,CRITICAL \
                         --ignore-unfixed \
@@ -68,7 +73,7 @@ pipeline {
                     echo "Generating CycloneDX and SPDX SBOMs..."
                     docker run --rm \
                         -v /var/run/docker.sock:/var/run/docker.sock \
-                        -v "$WORKSPACE/day-73/reports:/reports" \
+                        -v ${SEC_VOL}:/reports \
                         aquasec/trivy:latest image \
                         --format cyclonedx \
                         --output /reports/sbom.cdx.json \
@@ -76,13 +81,13 @@ pipeline {
 
                     docker run --rm \
                         -v /var/run/docker.sock:/var/run/docker.sock \
-                        -v "$WORKSPACE/day-73/reports:/reports" \
+                        -v ${SEC_VOL}:/reports \
                         aquasec/trivy:latest image \
                         --format spdx-json \
                         --output /reports/sbom.spdx.json \
                         ${IMAGE_REPO}:${IMAGE_TAG}
 
-                    ls -lh day-73/reports/
+                    docker run --rm -v ${SEC_VOL}:/reports alpine:3.19 ls -lh /reports/
                 '''
             }
         }
@@ -102,28 +107,33 @@ pipeline {
                         IMAGE_DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' ${IMAGE_REPO}:${IMAGE_TAG})
                         echo "Immutable Image Digest: ${IMAGE_DIGEST}"
 
+                        # Create Docker auth config inside shared volume for Cosign
+                        docker run --rm \
+                            -e DOCKER_USER="$DOCKER_USER" \
+                            -e DOCKER_PASS="$DOCKER_PASS" \
+                            -v ${SEC_VOL}:/work \
+                            alpine:3.19 sh -c 'mkdir -p /work/.docker && AUTH=$(printf "%s:%s" "$DOCKER_USER" "$DOCKER_PASS" | base64 | tr -d "\n") && printf "{\"auths\":{\"https://index.docker.io/v1/\":{\"auth\":\"%s\"}}}" "$AUTH" > /work/.docker/config.json'
+
                         # Generate Cosign keypair & sign image digest
-                        cd day-73/reports
-                        rm -f cosign.key cosign.pub
                         docker run --rm \
                             -e COSIGN_PASSWORD="${COSIGN_PASSWORD}" \
-                            -v "$PWD:/work" -w /work \
+                            -v ${SEC_VOL}:/work -w /work \
                             ghcr.io/sigstore/cosign/cosign:v2.4.1 generate-key-pair
 
                         docker run --rm \
                             -e COSIGN_PASSWORD="${COSIGN_PASSWORD}" \
-                            -v "$PWD:/work" -w /work \
-                            -v /root/.docker:/root/.docker \
+                            -e DOCKER_CONFIG=/work/.docker \
+                            -v ${SEC_VOL}:/work -w /work \
                             ghcr.io/sigstore/cosign/cosign:v2.4.1 sign --yes --key cosign.key "${IMAGE_DIGEST}"
 
                         # Verify Cosign signature
                         docker run --rm \
-                            -v "$PWD:/work" -w /work \
-                            -v /root/.docker:/root/.docker \
+                            -e DOCKER_CONFIG=/work/.docker \
+                            -v ${SEC_VOL}:/work -w /work \
                             ghcr.io/sigstore/cosign/cosign:v2.4.1 verify --key cosign.pub "${IMAGE_DIGEST}"
 
                         # Create & attest SLSA-style Build Provenance
-                        cat << PROVENANCE > provenance.json
+                        docker run --rm -v ${SEC_VOL}:/work alpine:3.19 sh -c 'cat << PROVENANCE > /work/provenance.json
 {
   "builder": { "id": "jenkins-ci-controller" },
   "buildType": "https://jenkins.io/DeclarativePipeline/v1",
@@ -134,16 +144,15 @@ pipeline {
     }
   },
   "metadata": {
-    "buildNumber": "${BUILD_NUMBER}",
     "reproducible": true
   }
 }
-PROVENANCE
+PROVENANCE'
 
                         docker run --rm \
                             -e COSIGN_PASSWORD="${COSIGN_PASSWORD}" \
-                            -v "$PWD:/work" -w /work \
-                            -v /root/.docker:/root/.docker \
+                            -e DOCKER_CONFIG=/work/.docker \
+                            -v ${SEC_VOL}:/work -w /work \
                             ghcr.io/sigstore/cosign/cosign:v2.4.1 attest --yes \
                             --key cosign.key \
                             --predicate provenance.json \
@@ -159,7 +168,11 @@ PROVENANCE
 
     post {
         always {
-            sh 'docker image prune -f || true'
+            sh '''
+                docker rm -f helper-${BUILD_NUMBER} >/dev/null 2>&1 || true
+                docker volume rm ${SEC_VOL} >/dev/null 2>&1 || true
+                docker image prune -f || true
+            '''
         }
         success {
             echo "SUCCESS: Gitleaks, Trivy, SBOM (CycloneDX/SPDX), Cosign Signing & SLSA Provenance verified for ${IMAGE_REPO}:${IMAGE_TAG}!"
