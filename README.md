@@ -429,3 +429,5 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 - **Day 71:** Dockerfile Best Practices, Hadolint, Multi-Stage Builds & Non-root Users + Jenkins CD Rollback - Hardened container image with Hadolint linting, two-stage `builder` → `runtime` build, non-root `appuser` (`UID 10001`), `HEALTHCHECK`, and automated deployment/rollback in `day-71/`
 
 - **Day 72:** Docker Buildx, Multi-Architecture Builds (`amd64`, `arm64`), Image Tagging - Configured QEMU emulation and a `docker-container` Buildx builder in Jenkins to build and push multi-platform (`linux/amd64`, `linux/arm64`) images (`anugrahjastis/devops-150-days-multiarch`) with SemVer, Git SHA, and `latest` tags via `day-72/Jenkinsfile`
+
+- **Day 73:** Trivy, Gitleaks, SBOM, Image Signing & Build Provenance - Built a 6-stage DevSecOps supply chain pipeline in Jenkins integrating Gitleaks secret scanning, Trivy CVE auditing, CycloneDX/SPDX SBOM generation, Sigstore Cosign digest signing, and SLSA build provenance attestation (`day-73/Jenkinsfile`)
