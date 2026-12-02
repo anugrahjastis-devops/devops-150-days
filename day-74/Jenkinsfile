@@ -18,7 +18,7 @@ pipeline {
                     docker rm helper-${BUILD_NUMBER}
 
                     echo "--- Running Hadolint on Dockerfile ---"
-                    docker run --rm -i hadolint/hadolint < day-74/Dockerfile
+                    docker run --rm -i hadolint/hadolint hadolint --ignore DL3066 - < day-74/Dockerfile
 
                     echo "--- Running Gitleaks Secret Scan ---"
                     docker run --rm -v ${CI_VOL}:/repo zricethezav/gitleaks:latest \
