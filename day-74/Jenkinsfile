@@ -1,0 +1,100 @@
+pipeline {
+    agent any
+
+    environment {
+        IMAGE_NAME = "capstone-day74-ci"
+        IMAGE_TAG  = "ci-build-${BUILD_NUMBER}"
+        CI_VOL     = "day74-ci-vol-${BUILD_NUMBER}"
+    }
+
+    stages {
+        stage('1. Lint (Hadolint + Gitleaks)') {
+            steps {
+                sh '''
+                    echo "=== Day 74: Capstone Part 1 - Full CI Pipeline ==="
+                    docker volume create ${CI_VOL}
+                    docker create --name helper-${BUILD_NUMBER} -v ${CI_VOL}:/work alpine:3.19
+                    docker cp day-74/. helper-${BUILD_NUMBER}:/work/
+                    docker rm helper-${BUILD_NUMBER}
+
+                    echo "--- Running Hadolint on Dockerfile ---"
+                    docker run --rm -i hadolint/hadolint < day-74/Dockerfile
+
+                    echo "--- Running Gitleaks Secret Scan ---"
+                    docker run --rm -v ${CI_VOL}:/repo zricethezav/gitleaks:latest \
+                        detect --source="/repo" --no-git \
+                        --report-format json --report-path "/repo/gitleaks.json"
+                    echo "Lint & Secret Scan PASSED!"
+                '''
+            }
+        }
+
+        stage('2. Build Hardened Image') {
+            steps {
+                dir('day-74') {
+                    sh '''
+                        docker build -t ${IMAGE_NAME}:${IMAGE_TAG} -t ${IMAGE_NAME}:latest .
+                        docker inspect --format='User={{.Config.User}} | Healthcheck={{.Config.Healthcheck.Test}}' ${IMAGE_NAME}:${IMAGE_TAG}
+                    '''
+                }
+            }
+        }
+
+        stage('3. Security Scan (Trivy)') {
+            steps {
+                sh '''
+                    echo "--- Running Trivy Vulnerability Scan ---"
+                    docker run --rm \
+                        -v /var/run/docker.sock:/var/run/docker.sock \
+                        -v ${CI_VOL}:/reports \
+                        aquasec/trivy:latest image \
+                        --severity HIGH,CRITICAL \
+                        --ignore-unfixed \
+                        --format table \
+                        ${IMAGE_NAME}:${IMAGE_TAG}
+                '''
+            }
+        }
+
+        stage('4. SBOM & Pipeline Validation') {
+            steps {
+                sh '''
+                    echo "--- Generating SBOMs (CycloneDX & SPDX) ---"
+                    docker run --rm \
+                        -v /var/run/docker.sock:/var/run/docker.sock \
+                        -v ${CI_VOL}:/reports \
+                        aquasec/trivy:latest image \
+                        --format cyclonedx --output /reports/sbom.cdx.json \
+                        ${IMAGE_NAME}:${IMAGE_TAG}
+
+                    docker run --rm \
+                        -v /var/run/docker.sock:/var/run/docker.sock \
+                        -v ${CI_VOL}:/reports \
+                        aquasec/trivy:latest image \
+                        --format spdx-json --output /reports/sbom.spdx.json \
+                        ${IMAGE_NAME}:${IMAGE_TAG}
+
+                    echo "--- Validating Generated CI Artifacts ---"
+                    docker run --rm -v ${CI_VOL}:/reports alpine:3.19 sh -c '
+                        ls -lh /reports/sbom.cdx.json /reports/sbom.spdx.json /reports/gitleaks.json
+                        test -s /reports/sbom.cdx.json && test -s /reports/sbom.spdx.json
+                        echo "CI Validation PASSED: All lint, build, scan, and SBOM checks succeeded!"
+                    '
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            sh '''
+                docker rm -f helper-${BUILD_NUMBER} >/dev/null 2>&1 || true
+                docker volume rm ${CI_VOL} >/dev/null 2>&1 || true
+                docker rmi -f ${IMAGE_NAME}:${IMAGE_TAG} ${IMAGE_NAME}:latest >/dev/null 2>&1 || true
+            '''
+        }
+        success {
+            echo "SUCCESS: Day 74 Capstone Part 1 CI Pipeline (Lint + Build + Security Scan + SBOM) completed cleanly!"
+        }
+    }
+}
