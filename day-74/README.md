@@ -1,7 +1,7 @@
 # Day 74: Capstone Part 1 – Full CI Pipeline (Lint + Build + Security Scan + SBOM)
 
 ## Overview
-Capstone Part 1 unifies container linting, secret detection, hardened image building, vulnerability scanning, and SBOM generation into a repeatable Jenkins Declarative CI pipeline (`day-74/Jenkinsfile`)[cite: 20].
+Capstone Part 1 unifies container linting, secret detection, hardened image building, vulnerability scanning, and SBOM generation into a repeatable Jenkins Declarative CI pipeline (`day-74/Jenkinsfile`).
 
 ## Pipeline Stages
 1. **Lint (Hadolint + Gitleaks):** Validates Dockerfile best practices and scans for exposed secrets.
