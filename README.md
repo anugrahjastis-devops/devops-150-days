@@ -431,3 +431,5 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 - **Day 72:** Docker Buildx, Multi-Architecture Builds (`amd64`, `arm64`), Image Tagging - Configured QEMU emulation and a `docker-container` Buildx builder in Jenkins to build and push multi-platform (`linux/amd64`, `linux/arm64`) images (`anugrahjastis/devops-150-days-multiarch`) with SemVer, Git SHA, and `latest` tags via `day-72/Jenkinsfile`
 
 - **Day 73:** Trivy, Gitleaks, SBOM, Image Signing & Build Provenance - Built a 6-stage DevSecOps supply chain pipeline in Jenkins integrating Gitleaks secret scanning, Trivy CVE auditing, CycloneDX/SPDX SBOM generation, Sigstore Cosign digest signing, and SLSA build provenance attestation (`day-73/Jenkinsfile`)
+
+- **Day 74:** Capstone Part 1 – Full CI Pipeline (Lint + Build + Security Scan + SBOM) - Built a unified CI pipeline in Jenkins combining Hadolint and Gitleaks checks, hardened non-root image builds, Trivy vulnerability scanning, and CycloneDX/SPDX SBOM generation (`day-74/Jenkinsfile`)
