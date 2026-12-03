@@ -73,22 +73,10 @@ pipeline {
                         -e GIT_MSG="${GIT_MSG}" \
                         -e BUILD_DATE="${BUILD_DATE}" \
                         -v ${CI_VOL}:/work alpine:3.19 sh -c '
-cat << NOTES > /work/RELEASE_NOTES.md
-# Release ${IMAGE_TAG}
-
-- **Release Date (UTC):** ${BUILD_DATE}
-- **Container Image:** \`${IMAGE_REPO}:${IMAGE_TAG}\`
-- **Floating Tag:** \`${IMAGE_REPO}:latest\`
-- **Architectures:** \`${PLATFORMS}\`
-- **Source Commit:** \`${GIT_SHA}\` — ${GIT_MSG}
-
-## Verification Checklist
-- [x] Dockerfile linted with Hadolint
-- [x] Secret scan passed with Gitleaks
-- [x] Multi-architecture manifest pushed to GitHub Container Registry (GHCR)
-NOTES
-cat /work/RELEASE_NOTES.md
-'
+                            printf "# Release %s\n\n- **Release Date (UTC):** %s\n- **Container Image:** %s:%s\n- **Floating Tag:** %s:latest\n- **Architectures:** %s\n- **Source Commit:** %s - %s\n\n## Verification Checklist\n- [x] Dockerfile linted with Hadolint\n- [x] Secret scan passed with Gitleaks\n- [x] Multi-architecture manifest pushed to GitHub Container Registry (GHCR)\n" \
+                            "$IMAGE_TAG" "$BUILD_DATE" "$IMAGE_REPO" "$IMAGE_TAG" "$IMAGE_REPO" "$PLATFORMS" "$GIT_SHA" "$GIT_MSG" > /work/RELEASE_NOTES.md
+                            cat /work/RELEASE_NOTES.md
+                        '
                 '''
             }
         }
@@ -104,9 +92,9 @@ cat /work/RELEASE_NOTES.md
                         echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_LOGIN_USER" --password-stdin
 
                         echo "--- Inspecting Multi-Arch Manifest on GHCR ---"
-                        docker buildx imagetools inspect ${IMAGE_REPO}:${IMAGE_TAG}
-
                         MANIFEST_OUT=$(docker buildx imagetools inspect ${IMAGE_REPO}:${IMAGE_TAG})
+                        echo "$MANIFEST_OUT"
+
                         echo "$MANIFEST_OUT" | grep -q "linux/amd64"
                         echo "$MANIFEST_OUT" | grep -q "linux/arm64"
 
