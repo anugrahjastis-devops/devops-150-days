@@ -433,3 +433,5 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 - **Day 73:** Trivy, Gitleaks, SBOM, Image Signing & Build Provenance - Built a 6-stage DevSecOps supply chain pipeline in Jenkins integrating Gitleaks secret scanning, Trivy CVE auditing, CycloneDX/SPDX SBOM generation, Sigstore Cosign digest signing, and SLSA build provenance attestation (`day-73/Jenkinsfile`)
 
 - **Day 74:** Capstone Part 1 – Full CI Pipeline (Lint + Build + Security Scan + SBOM) - Built a unified CI pipeline in Jenkins combining Hadolint and Gitleaks checks, hardened non-root image builds, Trivy vulnerability scanning, and CycloneDX/SPDX SBOM generation (`day-74/Jenkinsfile`)
+
+- **Day 75:** Capstone Part 2 – Multi-Arch Registry Push (GHCR) + Release Notes + Pipeline Validation - Extended the Capstone pipeline in Jenkins to build and push multi-architecture images (`linux/amd64`, `linux/arm64`) to GitHub Container Registry (GHCR), auto-generate `RELEASE_NOTES.md`, and validate remote multi-arch manifests (`day-75/Jenkinsfile`)
