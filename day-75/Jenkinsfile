@@ -1,0 +1,135 @@
+pipeline {
+    agent any
+
+    environment {
+        GHCR_USER  = 'anugrahjastis-devops'
+        IMAGE_REPO = "ghcr.io/${GHCR_USER}/devops-150-days-capstone"
+        IMAGE_TAG  = "v1.0.${BUILD_NUMBER}"
+        PLATFORMS  = "linux/amd64,linux/arm64"
+        CI_VOL     = "day75-rel-vol-${BUILD_NUMBER}"
+        BUILDER    = "day75-multiarch-builder"
+    }
+
+    stages {
+        stage('1. Lint & Secret Gate') {
+            steps {
+                sh '''
+                    echo "=== Day 75: Capstone Part 2 - Multi-Arch GHCR Release & Validation ==="
+                    docker volume create ${CI_VOL}
+                    docker create --name helper-${BUILD_NUMBER} -v ${CI_VOL}:/work alpine:3.19
+                    docker cp day-75/. helper-${BUILD_NUMBER}:/work/
+                    docker rm helper-${BUILD_NUMBER}
+
+                    docker run --rm -i hadolint/hadolint hadolint --ignore DL3066 - < day-75/Dockerfile
+                    docker run --rm -v ${CI_VOL}:/repo zricethezav/gitleaks:latest \
+                        detect --source="/repo" --no-git
+                    echo "Lint & Secret Gate PASSED!"
+                '''
+            }
+        }
+
+        stage('2. Multi-Arch Build & Push to GHCR') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'ghcr-creds',
+                    usernameVariable: 'GHCR_LOGIN_USER',
+                    passwordVariable: 'GHCR_TOKEN'
+                )]) {
+                    dir('day-75') {
+                        sh '''
+                            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_LOGIN_USER" --password-stdin
+
+                            docker run --privileged --rm tonistiigi/binfmt --install arm64 >/dev/null 2>&1 || true
+                            docker buildx inspect ${BUILDER} >/dev/null 2>&1 || docker buildx create --name ${BUILDER} --driver docker-container --use
+                            docker buildx use ${BUILDER}
+                            docker buildx inspect --bootstrap
+
+                            docker buildx build \
+                                --platform ${PLATFORMS} \
+                                --build-arg APP_VERSION=${IMAGE_TAG} \
+                                -t ${IMAGE_REPO}:${IMAGE_TAG} \
+                                -t ${IMAGE_REPO}:latest \
+                                --push .
+
+                            docker logout ghcr.io
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('3. Generate Automated Release Notes') {
+            steps {
+                sh '''
+                    GIT_SHA=$(git rev-parse --short HEAD)
+                    GIT_MSG=$(git log -1 --pretty=%s)
+                    BUILD_DATE=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+
+                    docker run --rm \
+                        -e IMAGE_REPO="${IMAGE_REPO}" \
+                        -e IMAGE_TAG="${IMAGE_TAG}" \
+                        -e PLATFORMS="${PLATFORMS}" \
+                        -e GIT_SHA="${GIT_SHA}" \
+                        -e GIT_MSG="${GIT_MSG}" \
+                        -e BUILD_DATE="${BUILD_DATE}" \
+                        -v ${CI_VOL}:/work alpine:3.19 sh -c '
+cat << NOTES > /work/RELEASE_NOTES.md
+# Release ${IMAGE_TAG}
+
+- **Release Date (UTC):** ${BUILD_DATE}
+- **Container Image:** \`${IMAGE_REPO}:${IMAGE_TAG}\`
+- **Floating Tag:** \`${IMAGE_REPO}:latest\`
+- **Architectures:** \`${PLATFORMS}\`
+- **Source Commit:** \`${GIT_SHA}\` — ${GIT_MSG}
+
+## Verification Checklist
+- [x] Dockerfile linted with Hadolint
+- [x] Secret scan passed with Gitleaks
+- [x] Multi-architecture manifest pushed to GitHub Container Registry (GHCR)
+NOTES
+cat /work/RELEASE_NOTES.md
+'
+                '''
+            }
+        }
+
+        stage('4. Pipeline & Multi-Arch Manifest Validation') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'ghcr-creds',
+                    usernameVariable: 'GHCR_LOGIN_USER',
+                    passwordVariable: 'GHCR_TOKEN'
+                )]) {
+                    sh '''
+                        echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_LOGIN_USER" --password-stdin
+
+                        echo "--- Inspecting Multi-Arch Manifest on GHCR ---"
+                        docker buildx imagetools inspect ${IMAGE_REPO}:${IMAGE_TAG}
+
+                        MANIFEST_OUT=$(docker buildx imagetools inspect ${IMAGE_REPO}:${IMAGE_TAG})
+                        echo "$MANIFEST_OUT" | grep -q "linux/amd64"
+                        echo "$MANIFEST_OUT" | grep -q "linux/arm64"
+
+                        docker run --rm -v ${CI_VOL}:/work alpine:3.19 test -s /work/RELEASE_NOTES.md
+
+                        docker logout ghcr.io
+                        echo "VALIDATION PASSED: Both linux/amd64 & linux/arm64 manifests verified on GHCR + RELEASE_NOTES.md generated!"
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            sh '''
+                docker rm -f helper-${BUILD_NUMBER} >/dev/null 2>&1 || true
+                docker volume rm ${CI_VOL} >/dev/null 2>&1 || true
+                docker logout ghcr.io >/dev/null 2>&1 || true
+            '''
+        }
+        success {
+            echo "SUCCESS: Day 75 Capstone Part 2 (Multi-Arch GHCR Push + Release Notes + Pipeline Validation) completed!"
+        }
+    }
+}
