@@ -435,3 +435,5 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 - **Day 74:** Capstone Part 1 – Full CI Pipeline (Lint + Build + Security Scan + SBOM) - Built a unified CI pipeline in Jenkins combining Hadolint and Gitleaks checks, hardened non-root image builds, Trivy vulnerability scanning, and CycloneDX/SPDX SBOM generation (`day-74/Jenkinsfile`)
 
 - **Day 75:** Capstone Part 2 – Multi-Arch Registry Push (GHCR) + Release Notes + Pipeline Validation - Extended the Capstone pipeline in Jenkins to build and push multi-architecture images (`linux/amd64`, `linux/arm64`) to GitHub Container Registry (GHCR), auto-generate `RELEASE_NOTES.md`, and validate remote multi-arch manifests (`day-75/Jenkinsfile`)
+
+- **Day 76:** Kubernetes Architecture, Control Plane, Worker Nodes, kind & kubectl - Kicked off Phase 2 by installing `kubectl` and `kind`, provisioning a `kind` cluster (`devops-day76`), and inspecting control-plane and worker node components (`day-76/kind-cluster-config.yaml`, `day-76/verify-cluster.sh`)
