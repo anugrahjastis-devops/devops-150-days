@@ -437,4 +437,5 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 - **Day 75:** Capstone Part 2 – Multi-Arch Registry Push (GHCR) + Release Notes + Pipeline Validation - Extended the Capstone pipeline in Jenkins to build and push multi-architecture images (`linux/amd64`, `linux/arm64`) to GitHub Container Registry (GHCR), auto-generate `RELEASE_NOTES.md`, and validate remote multi-arch manifests (`day-75/Jenkinsfile`)
 
 - **Day 76:** Kubernetes Architecture, Control Plane, Worker Nodes, kind & kubectl - Kicked off Phase 2 by installing `kubectl` and `kind`, provisioning a `kind` cluster (`devops-day76`), and inspecting control-plane and worker node components (`day-76/kind-cluster-config.yaml`, `day-76/verify-cluster.sh`)
+
 - **Day 77:** Pods, Labels, Selectors & Multi-Container Patterns (Sidecar, Init Containers) - Created a multi-container Pod with an initContainer, main container, and log sidecar sharing an `emptyDir` volume, and practiced label selector filtering (`day-77/pod-multi-container.yaml`, `day-77/verify-pods.sh`)
