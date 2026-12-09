@@ -445,3 +445,4 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 - **Day 79:** Rolling Updates, Rollbacks & Deployment Strategies - Configured zero-downtime RollingUpdate (`maxSurge: 1`, `maxUnavailable: 0`), performed a rolling image upgrade, inspected rollout history, and verified rollback with `kubectl rollout undo` (`day-79/deployment-rolling.yaml`, `day-79/verify-rollout.sh`)
 
 - **Day 80:** Kubernetes Services – ClusterIP, NodePort & LoadBalancer - Exposed `web-app` via ClusterIP, NodePort (`30080`), and LoadBalancer Services, inspected `Endpoints`, and verified CoreDNS service discovery and HTTP routing (`day-80/services-web.yaml`, `day-80/verify-services.sh`)
+- **Day 81:** Ingress Controller, Host/Path Routing, TLS & cert-manager - Installed `ingress-nginx` and `cert-manager`, issued a TLS certificate via `ClusterIssuer`, and verified host/path routing (`/` and `/api`) over HTTPS (`day-81/ingress-tls.yaml`, `day-81/verify-ingress.sh`)
