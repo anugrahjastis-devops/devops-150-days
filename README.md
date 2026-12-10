@@ -448,3 +448,4 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 
 - **Day 81:** Ingress Controller, Host/Path Routing, TLS & cert-manager - Installed `ingress-nginx` and `cert-manager`, issued a TLS certificate via `ClusterIssuer`, and verified host/path routing (`/` and `/api`) over HTTPS (`day-81/ingress-tls.yaml`, `day-81/verify-ingress.sh`)
 
+- **Day 82:** ConfigMaps & Secrets – Application Configuration - Created ConfigMap (`day82-app-config`) and Secret (`day82-app-secret`), and verified consuming both via `envFrom` and `volumeMounts` in a Pod (`day-82/config-secret-demo.yaml`, `day-82/verify-config.sh`)
