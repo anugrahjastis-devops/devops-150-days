@@ -451,3 +451,4 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 - **Day 82:** ConfigMaps & Secrets – Application Configuration - Created ConfigMap (`day82-app-config`) and Secret (`day82-app-secret`), and verified consuming both via `envFrom` and `volumeMounts` in a Pod (`day-82/config-secret-demo.yaml`, `day-82/verify-config.sh`)
 
 - **Day 83:** PersistentVolumes, PVCs & StorageClasses - Created custom StorageClass (`day83-retain-sc`), bound PVC (`day83-data-pvc`) to a PV, and verified data persistence across Pod recreation (`day-83/storage-demo.yaml`, `day-83/verify-storage.sh`)
+- **Day 84:** StatefulSets & Headless Services - Deployed `web-stateful` StatefulSet with `web-headless` (`clusterIP: None`) Service and `volumeClaimTemplates`, verifying per-pod DNS and ordinal identity retention (`day-84/statefulset-headless.yaml`, `day-84/verify-statefulset.sh`)

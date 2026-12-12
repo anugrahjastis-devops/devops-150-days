@@ -1,0 +1,63 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-headless
+  labels:
+    app: stateful-demo
+    day: "84"
+spec:
+  clusterIP: None
+  selector:
+    app: stateful-demo
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: web-stateful
+  labels:
+    app: stateful-demo
+    day: "84"
+spec:
+  serviceName: web-headless
+  replicas: 2
+  selector:
+    matchLabels:
+      app: stateful-demo
+  template:
+    metadata:
+      labels:
+        app: stateful-demo
+        day: "84"
+    spec:
+      containers:
+        - name: app
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              POD_NAME=$(hostname)
+              echo "Hello from $POD_NAME" > /data/identity.txt
+              echo "Starting HTTP listener on :80 for $POD_NAME"
+              while true; do
+                printf "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n\r\nHost: %s | Data: %s\n" "$POD_NAME" "$(cat /data/identity.txt)" | nc -l -p 80
+              done
+          ports:
+            - containerPort: 80
+              name: http
+          volumeMounts:
+            - name: data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 1Gi
