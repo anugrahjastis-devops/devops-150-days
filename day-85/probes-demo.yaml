@@ -1,0 +1,47 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: day85-probes-pod
+  labels:
+    app: probes-demo
+    day: "85"
+spec:
+  containers:
+    - name: probe-app
+      image: busybox:1.36
+      command:
+        - sh
+        - -c
+        - |
+          mkdir -p /tmp/app
+          echo "starting" > /tmp/app/state
+          echo "App booting (slow startup simulation)..."
+          sleep 12
+          touch /tmp/app/started
+          touch /tmp/app/ready
+          echo "App started and marked ready."
+          while true; do
+            sleep 5
+          done
+      startupProbe:
+        exec:
+          command:
+            - cat
+            - /tmp/app/started
+        initialDelaySeconds: 2
+        periodSeconds: 3
+        failureThreshold: 10
+      readinessProbe:
+        exec:
+          command:
+            - cat
+            - /tmp/app/ready
+        periodSeconds: 3
+        failureThreshold: 1
+      livenessProbe:
+        exec:
+          command:
+            - cat
+            - /tmp/app/ready
+        periodSeconds: 4
+        failureThreshold: 2
