@@ -453,4 +453,5 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 - **Day 83:** PersistentVolumes, PVCs & StorageClasses - Created custom StorageClass (`day83-retain-sc`), bound PVC (`day83-data-pvc`) to a PV, and verified data persistence across Pod recreation (`day-83/storage-demo.yaml`, `day-83/verify-storage.sh`)
 
 - **Day 84:** StatefulSets & Headless Services - Deployed `web-stateful` StatefulSet with `web-headless` (`clusterIP: None`) Service and `volumeClaimTemplates`, verifying per-pod DNS and ordinal identity retention (`day-84/statefulset-headless.yaml`, `day-84/verify-statefulset.sh`)
+
 - **Day 85:** Liveness, Readiness & Startup Probes - Configured `startupProbe`, `readinessProbe`, and `livenessProbe` on `day85-probes-pod` and verified startup gating and readiness transitions (`day-85/probes-demo.yaml`, `day-85/verify-probes.sh`)
