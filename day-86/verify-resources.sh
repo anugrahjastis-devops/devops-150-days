@@ -2,6 +2,17 @@
 set -euo pipefail
 
 echo "=== Day 86: Requests, Limits, QoS, LimitRanges & ResourceQuotas ==="
+kubectl apply -f day-86/resources-governance.yaml || true
+
+echo "--- Waiting for default ServiceAccount in day86-resources ---"
+for i in $(seq 1 30); do
+  if kubectl get sa default -n day86-resources >/dev/null 2>&1; then
+    break
+  fi
+  kubectl create sa default -n day86-resources 2>/dev/null || true
+  sleep 2
+done
+
 kubectl apply -f day-86/resources-governance.yaml
 
 echo "--- Waiting for Pods in day86-resources namespace ---"
