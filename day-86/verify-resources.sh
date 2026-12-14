@@ -48,7 +48,7 @@ spec:
           memory: 128Mi
         limits:
           cpu: 400m
-          memory: 256Mi
+          memory: 700Mi
 TESTEOF
 then
   echo "WARNING: Pod was unexpectedly admitted"
