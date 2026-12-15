@@ -457,4 +457,5 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 - **Day 85:** Liveness, Readiness & Startup Probes - Configured `startupProbe`, `readinessProbe`, and `livenessProbe` on `day85-probes-pod` and verified startup gating and readiness transitions (`day-85/probes-demo.yaml`, `day-85/verify-probes.sh`)
 
 - **Day 86:** Requests, Limits, QoS, LimitRanges & ResourceQuotas - Configured `day86-default-limits` LimitRange and `day86-ns-quota` ResourceQuota in `day86-resources`, verifying `Guaranteed`/`Burstable` QoS classes and default resource injection (`day-86/resources-governance.yaml`, `day-86/verify-resources.sh`)
+
 - **Day 87:** HPA, Metrics Server & Autoscaling Load Tests - Configured `metrics-server`, deployed `day87-cpu-app` with `day87-cpu-hpa` (`autoscaling/v2`), and verified autoscaling under CPU load (`day-87/hpa-load-demo.yaml`, `day-87/verify-hpa.sh`)
