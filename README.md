@@ -461,4 +461,5 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 - **Day 87:** HPA, Metrics Server & Autoscaling Load Tests - Configured `metrics-server`, deployed `day87-cpu-app` with `day87-cpu-hpa` (`autoscaling/v2`), and verified autoscaling under CPU load (`day-87/hpa-load-demo.yaml`, `day-87/verify-hpa.sh`)
 
 - **Day 88:** Namespaces, RBAC, Roles, ClusterRoles & ServiceAccounts - Configured `day88-viewer-sa` and `day88-cluster-auditor-sa` with namespace-scoped `Role`/`RoleBinding` and cluster-scoped `ClusterRole`/`ClusterRoleBinding`, verifying least-privilege access via `kubectl auth can-i` (`day-88/rbac-demo.yaml`, `day-88/verify-rbac.sh`)
+
 - **Day 89:** NetworkPolicies, CNI Concepts & Pod-to-Pod Traffic Isolation - Configured `default-deny-all` and label-based `NetworkPolicy` rules in `day89-netpol` and verified Pod-to-Pod traffic isolation (`day-89/network-policy-demo.yaml`, `day-89/verify-netpol.sh`)
