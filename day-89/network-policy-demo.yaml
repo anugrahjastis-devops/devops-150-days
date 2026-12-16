@@ -1,0 +1,131 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: day89-netpol
+  labels:
+    day: "89"
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web-backend
+  namespace: day89-netpol
+  labels:
+    app: web-backend
+spec:
+  containers:
+    - name: web
+      image: busybox:1.36
+      command:
+        - sh
+        - -c
+        - |
+          while true; do
+            printf "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 10\r\n\r\nbackend-ok" | nc -l -p 8080 >/dev/null 2>&1 || true
+          done
+      ports:
+        - containerPort: 8080
+          name: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-backend-svc
+  namespace: day89-netpol
+  labels:
+    app: web-backend
+spec:
+  selector:
+    app: web-backend
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: allowed-client
+  namespace: day89-netpol
+  labels:
+    role: allowed-frontend
+spec:
+  containers:
+    - name: client
+      image: busybox:1.36
+      command: ["sh", "-c", "sleep 3600"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: blocked-client
+  namespace: day89-netpol
+  labels:
+    role: untrusted-client
+spec:
+  containers:
+    - name: client
+      image: busybox:1.36
+      command: ["sh", "-c", "sleep 3600"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: day89-netpol
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-frontend-to-backend-and-dns
+  namespace: day89-netpol
+spec:
+  podSelector:
+    matchLabels:
+      app: web-backend
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              role: allowed-frontend
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-clients-egress-to-backend-and-dns
+  namespace: day89-netpol
+spec:
+  podSelector:
+    matchExpressions:
+      - key: role
+        operator: In
+        values: ["allowed-frontend", "untrusted-client"]
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: web-backend
+      ports:
+        - protocol: TCP
+          port: 8080
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
