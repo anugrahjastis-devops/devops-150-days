@@ -1,0 +1,78 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: day88-rbac
+  labels:
+    day: "88"
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: day88-viewer-sa
+  namespace: day88-rbac
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: day88-cluster-auditor-sa
+  namespace: day88-rbac
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pod-reader-role
+  namespace: day88-rbac
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: bind-pod-reader
+  namespace: day88-rbac
+subjects:
+  - kind: ServiceAccount
+    name: day88-viewer-sa
+    namespace: day88-rbac
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: pod-reader-role
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: day88-node-ns-reader
+rules:
+  - apiGroups: [""]
+    resources: ["nodes", "namespaces"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: day88-bind-cluster-auditor
+subjects:
+  - kind: ServiceAccount
+    name: day88-cluster-auditor-sa
+    namespace: day88-rbac
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: day88-node-ns-reader
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: day88-rbac-pod
+  namespace: day88-rbac
+  labels:
+    app: rbac-demo
+spec:
+  serviceAccountName: day88-viewer-sa
+  containers:
+    - name: app
+      image: busybox:1.36
+      command: ["sh", "-c", "sleep 3600"]
