@@ -465,3 +465,4 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 - **Day 89:** NetworkPolicies, CNI Concepts & Pod-to-Pod Traffic Isolation - Configured `default-deny-all` and label-based `NetworkPolicy` rules in `day89-netpol` and verified Pod-to-Pod traffic isolation (`day-89/network-policy-demo.yaml`, `day-89/verify-netpol.sh`)
 
 - **Day 90:** Node Affinity, Pod Affinity, Taints & Tolerations - Configured `nodeAffinity`, `podAffinity` co-location, and `NoSchedule` taints/tolerations in `day90-scheduling`, verifying `Running` vs `Pending` Pod placement (`day-90/scheduling-demo.yaml`, `day-90/verify-scheduling.sh`)
+- **Day 91:** Jobs & CronJobs - Configured parallel batch `Job` (`completions: 3`, `parallelism: 2`) and scheduled `CronJob` (`concurrencyPolicy: Forbid`) in `day91-batch`, verifying completion and logs (`day-91/jobs-cronjobs-demo.yaml`, `day-91/verify-batch.sh`)
