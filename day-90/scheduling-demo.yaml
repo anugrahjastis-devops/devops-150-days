@@ -1,0 +1,97 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: day90-scheduling
+  labels:
+    day: "90"
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: day90-cache-anchor
+  namespace: day90-scheduling
+  labels:
+    app: redis-cache
+    tier: cache
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: workload-tier
+                operator: In
+                values: ["compute"]
+  containers:
+    - name: cache
+      image: busybox:1.36
+      command: ["sh", "-c", "sleep 3600"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: day90-colocated-web
+  namespace: day90-scheduling
+  labels:
+    app: web-app
+spec:
+  affinity:
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: ["redis-cache"]
+          topologyKey: kubernetes.io/hostname
+  containers:
+    - name: web
+      image: busybox:1.36
+      command: ["sh", "-c", "sleep 3600"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: day90-untolerated-pod
+  namespace: day90-scheduling
+  labels:
+    app: untolerated-demo
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: workload-tier
+                operator: In
+                values: ["compute"]
+  containers:
+    - name: app
+      image: busybox:1.36
+      command: ["sh", "-c", "sleep 3600"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: day90-tolerated-pod
+  namespace: day90-scheduling
+  labels:
+    app: tolerated-demo
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: workload-tier
+                operator: In
+                values: ["compute"]
+  tolerations:
+    - key: "dedicated"
+      operator: "Equal"
+      value: "gpu-batch"
+      effect: "NoSchedule"
+  containers:
+    - name: app
+      image: busybox:1.36
+      command: ["sh", "-c", "sleep 3600"]
