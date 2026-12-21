@@ -469,3 +469,4 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 - **Day 91:** Jobs & CronJobs - Configured parallel batch `Job` (`completions: 3`, `parallelism: 2`) and scheduled `CronJob` (`concurrencyPolicy: Forbid`) in `day91-batch`, verifying completion and logs (`day-91/jobs-cronjobs-demo.yaml`, `day-91/verify-batch.sh`)
 
 - **Day 92:** Helm Basics – Community Charts & Installation - Added Bitnami Helm repo, customized `bitnami/nginx` via `day-92/nginx-values.yaml`, and verified `day92-nginx` release in `day92-helm` (`day-92/verify-helm-basics.sh`)
+- **Day 93:** Custom Helm Charts – `Chart.yaml`, `values.yaml` & Templates - Built custom `webapp-chart` with helpers, Deployment, Service, and ConfigMap templates, verifying `helm lint`, `helm template`, and live HTTP response in `day93-custom-helm` (`day-93/webapp-chart/`, `day-93/verify-custom-chart.sh`)
