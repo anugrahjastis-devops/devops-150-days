@@ -471,3 +471,4 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 - **Day 92:** Helm Basics – Community Charts & Installation - Added Bitnami Helm repo, customized `bitnami/nginx` via `day-92/nginx-values.yaml`, and verified `day92-nginx` release in `day92-helm` (`day-92/verify-helm-basics.sh`)
 
 - **Day 93:** Custom Helm Charts – `Chart.yaml`, `values.yaml` & Templates - Built custom `webapp-chart` with helpers, Deployment, Service, and ConfigMap templates, verifying `helm lint`, `helm template`, and live HTTP response in `day93-custom-helm` (`day-93/webapp-chart/`, `day-93/verify-custom-chart.sh`)
+- **Day 94:** Helm Releases, Upgrades, Rollbacks & Environment Values - Managed multi-environment overrides (`values-dev.yaml`, `values-prod.yaml`), `helm upgrade`, `helm history`, and instant `helm rollback` in `day94-helm-lifecycle` (`day-94/verify-helm-lifecycle.sh`)
