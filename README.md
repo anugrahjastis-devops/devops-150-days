@@ -475,4 +475,5 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 - **Day 94:** Helm Releases, Upgrades, Rollbacks & Environment Values - Managed multi-environment overrides (`values-dev.yaml`, `values-prod.yaml`), `helm upgrade`, `helm history`, and instant `helm rollback` in `day94-helm-lifecycle` (`day-94/verify-helm-lifecycle.sh`)
 
 - **Day 95:** Kustomize – Base & Overlays - Built shared Kubernetes `base/` with `dev` (1 replica) and `prod` (3 replicas + resource patch) overlays using `configMapGenerator`, verifying `kubectl apply -k` and live HTTP responses (`day-95/verify-kustomize.sh`)
+
 - **Day 96:** Troubleshooting – `CrashLoopBackOff`, `ImagePullBackOff`, DNS & Networking - Reproduced, diagnosed, and fixed `ImagePullBackOff`, `CrashLoopBackOff`, and empty Service `Endpoints` with CoreDNS FQDN verification in `day96-troubleshoot` (`day-96/verify-troubleshooting.sh`)
