@@ -477,3 +477,4 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 - **Day 95:** Kustomize – Base & Overlays - Built shared Kubernetes `base/` with `dev` (1 replica) and `prod` (3 replicas + resource patch) overlays using `configMapGenerator`, verifying `kubectl apply -k` and live HTTP responses (`day-95/verify-kustomize.sh`)
 
 - **Day 96:** Troubleshooting – `CrashLoopBackOff`, `ImagePullBackOff`, DNS & Networking - Reproduced, diagnosed, and fixed `ImagePullBackOff`, `CrashLoopBackOff`, and empty Service `Endpoints` with CoreDNS FQDN verification in `day96-troubleshoot` (`day-96/verify-troubleshooting.sh`)
+- **Day 97:** Kubernetes Internals – API Server, Scheduler, Controller Manager & `etcd` - Inspected control plane static manifests, API server `/readyz`, mTLS `etcdctl` `/registry/` keyspace, and end-to-end Pod scheduling/reconciliation events (`day-97/verify-k8s-internals.sh`)
