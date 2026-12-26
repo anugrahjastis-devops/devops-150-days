@@ -479,4 +479,5 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 - **Day 96:** Troubleshooting – `CrashLoopBackOff`, `ImagePullBackOff`, DNS & Networking - Reproduced, diagnosed, and fixed `ImagePullBackOff`, `CrashLoopBackOff`, and empty Service `Endpoints` with CoreDNS FQDN verification in `day96-troubleshoot` (`day-96/verify-troubleshooting.sh`)
 
 - **Day 97:** Kubernetes Internals – API Server, Scheduler, Controller Manager & `etcd` - Inspected control plane static manifests, API server `/readyz`, mTLS `etcdctl` `/registry/` keyspace, and end-to-end Pod scheduling/reconciliation events (`day-97/verify-k8s-internals.sh`)
+
 - **Day 98:** CNI, CSI, CoreDNS, Cluster Upgrades, Node Maintenance & Backup/Restore - Verified CNI/CoreDNS/CSI components, executed `cordon`/`drain`/`uncordon` node maintenance, and created a verified `etcd` backup snapshot (`day-98/verify-cluster-ops.sh`)
