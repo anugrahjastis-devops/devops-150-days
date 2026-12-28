@@ -1,0 +1,6 @@
+apiVersion: v2
+name: capstone-platform
+description: Day 100 Phase-2 Capstone Helm chart (Helm, Ingress, HPA, Probes, RBAC)
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
