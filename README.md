@@ -484,3 +484,4 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 
 - **Day 99:** Capstone – Multi-Tier Application (Frontend + API + DB) on Kubernetes - Deployed a 3-tier stack (Nginx Frontend -> Python REST API -> PostgreSQL StatefulSet with PVC & Secret) protected by zero-trust DB `NetworkPolicy` (`day-99/verify-capstone-multitier.sh`)
 - **Day 100:** Capstone – Helm, Ingress, Autoscaling, Probes, RBAC & Architecture Review - Packaged and verified `capstone-platform` Helm chart with RBAC, probes, HPA, Ingress, and architecture review (`day-100/verify-capstone-100.sh`)
+- **Day 101:** Terraform Setup, Providers, HCL Syntax & First Resource - Configured Terraform CLI, initialized `hashicorp/local` and `hashicorp/random` providers, validated HCL, and provisioned the first state-tracked resources (`day-101/verify-terraform-basics.sh`)
