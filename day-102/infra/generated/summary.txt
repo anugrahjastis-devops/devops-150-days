@@ -1,0 +1,3 @@
+Name      : devops-150-staging-day102-60ae21
+Replicas  : 3
+PolicySHA : c596994eb6dcd626cd9875cbbddb9ae99ae85a32d43ad59ec74452b602ce03d8
