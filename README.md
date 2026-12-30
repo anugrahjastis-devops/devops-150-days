@@ -487,4 +487,5 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 - **Day 100:** Capstone – Helm, Ingress, Autoscaling, Probes, RBAC & Architecture Review - Packaged and verified `capstone-platform` Helm chart with RBAC, probes, HPA, Ingress, and architecture review (`day-100/verify-capstone-100.sh`)
 
 - **Day 101:** Terraform Setup, Providers, HCL Syntax & First Resource - Configured Terraform CLI, initialized `hashicorp/local` and `hashicorp/random` providers, validated HCL, and provisioned the first state-tracked resources (`day-101/verify-terraform-basics.sh`)
+
 - **Day 102:** Terraform Variables, Outputs, Data Sources & Locals - Added validated input variables, `terraform.tfvars`, `locals` tag merging, `data` source checksum verification, and structured outputs (`day-102/verify-terraform-vars.sh`)
