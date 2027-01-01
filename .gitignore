@@ -7,3 +7,4 @@ actions-runner/
 *.tfstate
 *.tfstate.*
 *tfplan*
+day-104/remote-store/
