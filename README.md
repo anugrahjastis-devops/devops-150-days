@@ -493,4 +493,5 @@ Day 28 covers persistent data storage mechanisms in Dockerized environments usin
 - **Day 103:** Terraform State, State Commands & Drift Detection - Inspected state metadata via `state list`/`state show`, refactored resource addresses with `terraform state mv`, and detected/remediated external configuration drift (`day-103/verify-terraform-state.sh`)
 
 - **Day 104:** Remote Backend, State Locking & State Security - Configured a remote HTTP state backend with locking, tested concurrent lock contention and `terraform force-unlock`, and enforced `sensitive` secret protections (`day-104/verify-remote-backend.sh`)
+
 - **Day 105:** Data Sources, count, for_each & Dynamic Blocks - Provisioned indexed workers with `count`, keyed services with `for_each`, dynamic policy rules, and `data` source checksum verification (`day-105/verify-meta-args.sh`)
