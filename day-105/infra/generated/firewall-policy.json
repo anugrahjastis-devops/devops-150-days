@@ -1,0 +1,1 @@
+{"policy":"day105-dynamic-ingress","rules":[{"dest_port":80,"rule_name":"web","source":"10.0.0.0/16"},{"dest_port":443,"rule_name":"tls","source":"10.0.0.0/16"},{"dest_port":22,"rule_name":"ssh-bastion","source":"10.1.0.0/24"}]}
